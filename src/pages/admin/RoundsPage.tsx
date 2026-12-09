@@ -55,7 +55,7 @@ export default function RoundsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Pre-order rounds"
-        subtitle="One round per release"
+        subtitle="A product can have several rounds running"
         actions={<Button onClick={() => setCreating(true)}>+ New round</Button>}
       />
       <FilterBar>
