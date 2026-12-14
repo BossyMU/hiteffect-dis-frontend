@@ -46,7 +46,15 @@ export function RoundFormModal({ round, onClose, onSaved }: RoundFormModalProps)
     else if (!supply && round?.status === 'allocating')
       e.totalSupply = 'Requests have closed: enter the supply to calculate the offers'
     if (!(Number(form.depositPct) > 0 && Number(form.depositPct) <= 100)) e.depositPct = '1 to 100'
-    if (!form.requestDeadline || form.requestDeadline < today()) e.requestDeadline = 'Today or later'
+    // The deadline only needs checking when it can still change and was changed: once it has
+    // passed, the admin still has to be able to enter the supply and save.
+    const deadlineChanged = !round || form.requestDeadline !== toDateInput(round.requestDeadline)
+    if (
+      !disabled('requestDeadline') &&
+      deadlineChanged &&
+      (!form.requestDeadline || form.requestDeadline < today())
+    )
+      e.requestDeadline = 'Today or later'
     if (!(Number(form.offerWindowDays) >= 1)) e.offerWindowDays = 'At least 1 day'
     if (Object.keys(e).length) return setErrors(e)
 
@@ -77,7 +85,8 @@ export function RoundFormModal({ round, onClose, onSaved }: RoundFormModalProps)
               : round.status === 'allocating'
                 ? ['title', 'totalSupply', 'offerWindowHours', 'expectedArrival', 'note']
                 : ['title', 'expectedArrival', 'note']
-        saved = await adminApi.updateRound(round.id, Object.fromEntries(allowed.map((k) => [k, body[k]])))
+        const changes = allowed.filter((k) => k !== 'requestDeadline' || deadlineChanged)
+        saved = await adminApi.updateRound(round.id, Object.fromEntries(changes.map((k) => [k, body[k]])))
       },
       round ? 'Round saved' : 'Round created as a draft',
     )
